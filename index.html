@@ -68,67 +68,7 @@ addEventListener('resize',size);size();
 // أطلس فيه 256 نوع ورد مرسومين بالكود
 const S=Math.min(4096,renderer.capabilities.maxTextureSize), C=S/16;
 const cv=document.createElement('canvas');cv.width=cv.height=S;
-const g=cv.getContext('2d');
 const hsl=(h,s,l)=>`hsl(${h},${s}%,${l}%)`;
-function petal(x,y,a,len,w,c1,c2){
-  g.save();g.translate(x,y);g.rotate(a);
-  const gr=g.createLinearGradient(0,0,len,0);gr.addColorStop(0,c1);gr.addColorStop(.55,c2);gr.addColorStop(1,c2);
-  g.fillStyle=gr;g.shadowColor='rgba(25,0,15,.45)';g.shadowBlur=C/36;
-  const tip=w/len>.25?1:.25; // البتلة العريضة طرفها مدور
-  g.beginPath();g.moveTo(0,0);
-  g.bezierCurveTo(len*.25,-w*.8,len*.85,-w*1.15,len*(.97+.03*(1-tip)),-w*.35*tip);
-  g.quadraticCurveTo(len*1.04,0,len*(.97+.03*(1-tip)),w*.35*tip);
-  g.bezierCurveTo(len*.85,w*1.15,len*.25,w*.8,0,0);
-  g.fill();g.shadowBlur=0;
-  g.strokeStyle='rgba(255,240,235,.3)';g.lineWidth=1.2;g.stroke();
-  g.strokeStyle='rgba(60,0,30,.16)';g.lineWidth=.8;g.beginPath();
-  for(const k of [-.45,0,.45]){g.moveTo(len*.1,0);g.quadraticCurveTo(len*.45,w*k*.6,len*.82,w*k)}
-  g.stroke();g.restore();
-}
-function ring(x,y,n,len,w,c1,c2,o){for(let i=0;i<n;i++)petal(x,y,o+i*TAU/n+R()*.14-.07,len*(.84+R()*.2),w*(.85+R()*.3),c1,c2)}
-function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
-const hues=[0,345,330,315,290,265,240,215,190,15,28,42,55,355];
-for(let i=0;i<256;i++){
-  g.save();g.translate((i%16)*C,(i/16|0)*C);g.scale(C/256,C/256);
-  g.strokeStyle='#3f7a2c';g.lineWidth=8;g.beginPath();g.moveTo(128,256);g.quadraticCurveTo(116+R()*24,190,128,96);g.stroke();
-  petal(126,215,-2.6,70,22,'#2f6322','#6ba83f');petal(130,190,-.5,66,20,'#2f6322','#79b848');
-  const x=128,y=96,sun=i<16;
-  const h=sun?38+R()*14:hues[i%14]+R()*14-7, t=sun?0:1+(i%6);
-  const l=(i%9==0&&!sun)?82:40+(i%5)*6, s=(i%9==0&&!sun)?40:72;
-  const c1=hsl(h,s,l-18), c2=hsl(h,s,l+14);
-  if(sun||t!=3){g.translate(x,y);g.scale(1,.84);g.translate(-x,-y)}
-  if(sun){
-    ring(x,y,18,92,17,'#e98a00',hsl(h+6,100,56),0);ring(x,y,18,80,15,'#f59f00','#ffe14a',.17);
-    disc(x,y,37,'#4a2708');
-    for(let k=1;k<90;k++){const r=3.7*Math.sqrt(k),a=k*2.4;disc(x+r*Math.cos(a),y+r*Math.sin(a),2.4,k>55?'#a8660f':'#2b1503')}
-  }else if(t==1){ // وردة بلدي: بتلات كأسية ملفوفة حوالين القلب
-    ring(x,y,5,90,52,hsl(h,s,l-22),hsl(h,s,l+6),.3);
-    ring(x,y,5,74,44,hsl(h,s,l-24),hsl(h,s,l+10),.95);
-    ring(x,y,5,57,35,hsl(h,s,l-24),hsl(h,s,l+9),.2);
-    ring(x,y,4,42,29,hsl(h,s,l-26),hsl(h,s,l+7),1.1);
-    disc(x,y,23,hsl(h,s,l-16));
-    for(let k=0;k<11;k++){const r=23-k*1.9,a=k*2.3,ox=x+R()*3-1.5,oy=y+R()*3-1.5;
-      g.lineCap='round';g.beginPath();g.arc(ox,oy,r,a,a+3.6);
-      g.strokeStyle=hsl(h,s,l-30);g.lineWidth=5;g.stroke();
-      g.beginPath();g.arc(ox,oy,r-2.5,a+.2,a+3.3);g.strokeStyle=hsl(h,s,l+14);g.lineWidth=2;g.stroke();}
-  }else if(t==2){ // مارجريت
-    ring(x,y,12+i%10,84,12,c1,c2,0);disc(x,y,20,hsl(48,95,52));
-  }else if(t==3){ // توليب
-    petal(x,y+50,-2.05,112,36,c1,c2);petal(x,y+50,-1.09,112,36,c1,c2);petal(x,y+50,-1.57,118,34,c1,hsl(h,s,l+20));
-  }else if(t==4){ // فاونيا
-    for(let k=0;k<4;k++)ring(x,y,11-k,82-k*17,26-k*3,c1,hsl(h,s,l+8+k*6),k*.4);
-  }else if(t==5){ // قطيفة
-    for(let k=0;k<6;k++)ring(x,y,22-k*2,70-k*11,10,c1,c2,k*.21);
-  }else{ // زنبق
-    ring(x,y,6,90,28,c2,c1,i);ring(x,y,6,38,4,'#fff6c9','#ffd23f',i+.5);disc(x,y,9,'#a3c93a');
-  }
-  // عمق: قلب الوردة أغمق وأطراف منورة من ناحية الشمس
-  g.globalCompositeOperation='source-atop';
-  const sh=g.createRadialGradient(x-22,y-28,8,x,y,100);
-  sh.addColorStop(0,'rgba(255,245,220,.22)');sh.addColorStop(.5,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(30,0,30,.3)');
-  g.beginPath();g.rect(0,0,256,(sun||t!=3)?190:170);g.fillStyle=sh;g.fill();
-  g.restore();
-}
 const atlas=new THREE.CanvasTexture(cv);atlas.anisotropy=8;
 
 // خلية عشب
@@ -287,7 +227,10 @@ function show(c){
 const mapEl=document.getElementById('map'),mx=mapEl.getContext('2d'),MR=30;
 let mark=[0,0],swingMark=[0,0],mapT=0;
 const mini=document.createElement('canvas');mini.width=mini.height=16*24;
-for(let f=0;f<256;f++)mini.getContext('2d').drawImage(cv,(f%16)*C+C*.2,(f/16|0)*C+C*.07,C*.6,C*.6,(f%16)*24,(f/16|0)*24,24,24);
+const img=new Image();
+img.onload=()=>{cv.getContext('2d').drawImage(img,0,0,S,S);atlas.needsUpdate=true;
+for(let f=0;f<256;f++)mini.getContext('2d').drawImage(cv,(f%16)*C+C*.2,(f/16|0)*C+C*.07,C*.6,C*.6,(f%16)*24,(f/16|0)*24,24,24);};
+img.src='flowers.webp';
 function drawMap(){
   mx.clearRect(0,0,260,260);
   const s=Math.sin(yaw),c=Math.cos(yaw),k=120/MR;
